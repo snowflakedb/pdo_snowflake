@@ -4,6 +4,21 @@
 
 - Next release
 
+- v4.4.0
+  - Updated the `libsnowflakeclient` to v2.13.0.
+  - Added support for the `SNOWFLAKE_MIN_TLS_VERSION` and `SNOWFLAKE_TLS_CIPHERS` environment variables. They apply to the driver's HTTP connections and to the cloud storage (S3) and AWS STS connections. Invalid values cause the connection to fail with a bad connection parameters error.
+    - `SNOWFLAKE_MIN_TLS_VERSION` sets the minimum TLS version. Accepted values are `1.2`, `1.3`, `TLSv1.2` and `TLSv1.3` (case-insensitive). Protocols older than TLS 1.2 cannot be enabled.
+    - `SNOWFLAKE_TLS_CIPHERS` is a colon-separated allowlist of cipher suites. Names starting with `TLS_` are TLS 1.3 suites (`TLS_AES_128_GCM_SHA256`, `TLS_AES_256_GCM_SHA384`, `TLS_CHACHA20_POLY1305_SHA256`). Other names are TLS 1.2 suites in OpenSSL format (for example `ECDHE-RSA-AES256-GCM-SHA384`, `ECDHE-ECDSA-CHACHA20-POLY1305`). Specifying suites for only one TLS generation leaves the other on its defaults. A list that leaves an enabled TLS generation with no usable suite is rejected.
+  - Changed the cached credential (MFA, ID token, OAuth and DPoP token) key to a versioned format that includes the host and port, the username and, for OAuth and DPoP, the IdP URL and role. This fixes cache collisions between accounts, roles or ports that shared a key.
+    - Tokens cached by earlier versions are not reused, so users have to re-authenticate once after upgrading.
+    - On Linux the file credential cache is now named `credential_cache_v2.json`. The name can be overridden with the `SF_TEMPORARY_CREDENTIAL_CACHE_FILE_NAME` environment variable (a plain file name, without path separators).
+  - Hardened the Linux file credential cache. The cache file is validated (regular file, owned by the current user, mode `0600`) before it is written, and symlinks or files with looser permissions are refused. Created directories use mode `0700`. A set but unusable `SF_TEMPORARY_CREDENTIAL_CACHE_DIR` now results in an error instead of falling back to `XDG_CACHE_HOME` or `HOME`.
+  - Fixed issues in processes that fork after the driver is initialized (for example a PHP-FPM master process). The CRL cache cleanup thread is now started on first CRL use, and forked children no longer try to join a thread they do not own or inherit a locked cache mutex.
+  - Fixed a use-after-free and a data race in the CRL verification callbacks.
+  - Fixed a data race caused by the CRL cache cleanup thread reading environment variables while other threads modify them.
+  - CRL cache files are now written atomically, so processes sharing the cache directory never read a partially written CRL. Stale `sf_crl_tmp_*` files older than one hour, left behind by terminated writers, are cleaned up.
+  - Fixed AWS Workload Identity Federation to resolve the STS endpoint using AWS SDK partition rules, so partitions such as ISO and the European Sovereign Cloud get the correct host. An explicit `wif_host` still takes precedence. The signed `GetCallerIdentity` URL now keeps the `/` path for endpoints that have none.
+
 - v4.3.1
   - Updated the `libsnowflakeclient` to v2.12.0.
   - Updated the bundled Mozilla CA certificate list.
