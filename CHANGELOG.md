@@ -3,6 +3,7 @@
 # Changelog
 
 - Next release
+  - Added support for PHP 8.6.
 
 - v4.4.0
   - Updated the `libsnowflakeclient` to v2.13.0.
